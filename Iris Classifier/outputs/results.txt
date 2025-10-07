@@ -1,0 +1,11 @@
+Iris Dataset Classification Results
+========================================
+
+Features: ['sepal length (cm)', 'sepal width (cm)', 'petal length (cm)', 'petal width (cm)']
+Classes: ['setosa', 'versicolor', 'virginica']
+
+Decision Tree accuracy: 1.0000
+k-NN accuracy: 1.0000
+Decision Tree (max_depth=3) accuracy: 1.0000
+
+Confusion matrix plot saved to: decision_tree_confusion_matrix.png
