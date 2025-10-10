@@ -1,104 +1,132 @@
-import os
-from pathlib import Path
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.metrics import accuracy_score, confusion_matrix
+from sklearn.metrics import (
+    balanced_accuracy_score,
+    f1_score,
+    recall_score,
+    precision_score,
+    confusion_matrix,
+    accuracy_score,
+)
+import logging
+import joblib
+import argparse
 
-# --------------------------
-# Create outputs folder
-# --------------------------
-output_dir = Path("outputs")
-output_dir.mkdir(parents=True, exist_ok=True)
+parser = argparse.ArgumentParser()
 
-# --------------------------
-# Load dataset
-# --------------------------
-iris = load_iris()
-X = iris.data      # shape (150, 4)
-y = iris.target    # shape (150,)
 
-print("Features:", iris.feature_names)
-print("Classes:", iris.target_names)
+def validate_test_size(x):
+    x = float(x)
+    if not (isinstance(x, float) and x >= 0.0 and x <= 1.0):
+        raise argparse.ArgumentTypeError(
+            "Make sure test_size is a float between 0.0 and 1.0"
+        )
+    return x
 
-# Split
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
+
+parser.add_argument("--test_size", type=validate_test_size)
+parser.add_argument("--random_state", type=int)
+args = parser.parse_args()
+
+TEST_SIZE = args.test_size if args.test_size else 0.2
+RANDOM_SIZE = args.random_state if args.random_state else 42
+
+
+plt.figure(figsize=(6, 5))
+
+
+# writing results into file
+logging.basicConfig(
+    filemode="w",
+    filename="../outputs/results.log",
+    level=logging.INFO,
 )
 
-# --------------------------
+
+iris = load_iris()
+X = iris.data
+y = iris.target
+
+
+# Split into training and testing sets (both features and labels)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=TEST_SIZE, random_state=RANDOM_SIZE
+)
+
 # Decision Tree
-# --------------------------
-dt = DecisionTreeClassifier(random_state=42)
+dt = DecisionTreeClassifier(random_state=RANDOM_SIZE)
 dt.fit(X_train, y_train)
 y_pred = dt.predict(X_test)
+joblib.dump(dt, "../outputs/decision_tree.joblib")
 
-dt_acc = accuracy_score(y_test, y_pred)
 
-print("Predictions:", y_pred[:5])
-print("True labels:", y_test[:5])
-print("Decision Tree accuracy:", dt_acc)
+accuracy = accuracy_score(y_test, y_pred)
+balanced = balanced_accuracy_score(y_test, y_pred)
+precision = precision_score(y_test, y_pred, average="micro")
+recall = recall_score(y_test, y_pred, average="micro")
+f1 = f1_score(y_test, y_pred, average="micro")
 
-# --------------------------
+logging.info("\nDecision Tree Performance Metrics")
+logging.info("-------------------------------------------")
+logging.info("Accuracy: %s", str(accuracy))
+logging.info("Balanced accuracy: %s", str(balanced))
+logging.info("Precision: %s", str(precision))
+logging.info("Recall: %s", str(recall))
+logging.info("F1-score: %s", str(f1))
+
+
 # Confusion Matrix Plot
-# --------------------------
-cm = confusion_matrix(y_test, y_pred)
-plt.figure(figsize=(6, 5))
-sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
-            xticklabels=iris.target_names,
-            yticklabels=iris.target_names)
+sns.heatmap(
+    data=confusion_matrix(y_test, y_pred),
+    annot=True,
+    fmt="d",
+    cmap="Greens",
+    xticklabels=iris.target_names,
+    yticklabels=iris.target_names,
+)
 plt.xlabel("Predicted")
 plt.ylabel("True")
 plt.title("Decision Tree Confusion Matrix")
-
-conf_matrix_file = output_dir / "decision_tree_confusion_matrix.png"
+conf_matrix_file = "../outputs/tree_confusion_matrix.png"
 plt.savefig(conf_matrix_file, dpi=300, bbox_inches="tight")
 plt.close()
 
-print(f"✅ Confusion matrix saved to {conf_matrix_file.resolve()}")
 
-# --------------------------
-# k-NN
-# --------------------------
 knn = KNeighborsClassifier(n_neighbors=5)
 knn.fit(X_train, y_train)
-knn_acc = accuracy_score(y_test, knn.predict(X_test))
+knn_preds = knn.predict(X_test)
+joblib.dump(knn, "../outputs/knn.joblib")
 
-print("k-NN accuracy:", knn_acc)
+accuracy = accuracy_score(y_test, knn_preds)
+balanced = balanced_accuracy_score(y_test, knn_preds)
+precision = precision_score(y_test, knn_preds, average="micro")
+recall = recall_score(y_test, knn_preds, average="micro")
+f1 = f1_score(y_test, knn_preds, average="micro")
 
-# --------------------------
-# Optional: shallower tree
-# --------------------------
-dt3 = DecisionTreeClassifier(max_depth=3, random_state=42)
-dt3.fit(X_train, y_train)
-dt3_acc = accuracy_score(y_test, dt3.predict(X_test))
+logging.info("\n\nKNeighboursClassifier Performance Metrics")
+logging.info("-------------------------------------------------")
+logging.info("Accuracy: %s", str(accuracy))
+logging.info("Balanced accuracy: %s", str(balanced))
+logging.info("Precision: %s", str(precision))
+logging.info("Recall: %s", str(recall))
+logging.info("F1-score: %s", str(f1))
 
-print("Decision Tree (max_depth=3) accuracy:", dt3_acc)
 
-# --------------------------
-# Save results into outputs/
-# --------------------------
-results_file = output_dir / "results.txt"
-with open(results_file, "w") as f:
-    f.write("Iris Dataset Classification Results\n")
-    f.write("=" * 40 + "\n\n")
-    f.write(f"Features: {iris.feature_names}\n")
-    f.write(f"Classes: {iris.target_names.tolist()}\n\n")
-    f.write("Decision Tree accuracy: {:.4f}\n".format(dt_acc))
-    f.write("k-NN accuracy: {:.4f}\n".format(knn_acc))
-    f.write("Decision Tree (max_depth=3) accuracy: {:.4f}\n".format(dt3_acc))
-    f.write(f"\nConfusion matrix plot saved to: {conf_matrix_file.name}\n")
-
-print(f"\n✅ Results saved to {results_file.resolve()}")
-
-bank_balance = 1000
-phone_price = 500
-if bank_balance >= phone_price:
-    print("You can buy the phone!")
-else:
-    print("Sorry, you don't have enough money.")
-
-    
+sns.heatmap(
+    data=confusion_matrix(y_test, knn_preds),
+    annot=True,
+    fmt="d",
+    cmap="Blues",
+    xticklabels=iris.target_names,
+    yticklabels=iris.target_names,
+)
+plt.xlabel("Predicted")
+plt.ylabel("True")
+plt.title("KNN Confusion Matrix")
+conf_matrix_file = "../outputs/knn_confusion_matrix.png"
+plt.savefig(conf_matrix_file, dpi=300, bbox_inches="tight")
+plt.close()

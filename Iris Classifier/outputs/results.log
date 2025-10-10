@@ -1,0 +1,17 @@
+INFO:root:
+Decision Tree Performance Metrics
+INFO:root:-------------------------------------------
+INFO:root:Accuracy: 1.0
+INFO:root:Balanced accuracy: 1.0
+INFO:root:Precision: 1.0
+INFO:root:Recall: 1.0
+INFO:root:F1-score: 1.0
+INFO:root:
+
+KNeighboursClassifier Performance Metrics
+INFO:root:-------------------------------------------------
+INFO:root:Accuracy: 1.0
+INFO:root:Balanced accuracy: 1.0
+INFO:root:Precision: 1.0
+INFO:root:Recall: 1.0
+INFO:root:F1-score: 1.0
